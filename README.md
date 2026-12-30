@@ -1,4 +1,4 @@
-# Keystone: an early-warning radar for the Python supply chain
+# Keystone: warning radar for the Python supply chain
 
 > **Which open-source packages is the Python world quietly standing on that are about to stop being maintained?**
 
