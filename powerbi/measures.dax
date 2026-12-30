@@ -1,0 +1,115 @@
+// ============================================================================
+// Keystone - DAX measures
+// Paste into a dedicated "_Measures" table (Modeling > New table: _Measures = {BLANK()})
+// ============================================================================
+
+// ---------- Universe ---------------------------------------------------------
+Projects = DISTINCTCOUNT ( dim_package[package_key] )
+
+Releases = COUNTROWS ( fact_release )
+
+Stable Releases =
+CALCULATE ( [Releases], fact_release[is_prerelease] = FALSE () )
+
+Monthly Downloads = SUM ( dim_package[downloads_30d] )
+
+// ---------- Risk -------------------------------------------------------------
+Avg KFI = AVERAGE ( fact_risk_score[kfi] )
+
+Max KFI = MAX ( fact_risk_score[kfi] )
+
+Avg Dormancy Probability = AVERAGE ( fact_risk_score[p_dormant] )
+
+// Count keys on the fact table itself: with single-direction relationships a
+// filter on fact_risk_score never reaches dim_package, so [Projects] would ignore it.
+Critical Projects =
+CALCULATE (
+    DISTINCTCOUNT ( fact_risk_score[package_key] ),
+    fact_risk_score[tier] = "Critical"
+)
+
+Elevated+ Projects =
+CALCULATE (
+    DISTINCTCOUNT ( fact_risk_score[package_key] ),
+    fact_risk_score[tier] IN { "Critical", "Elevated" }
+)
+
+% Elevated+ = DIVIDE ( [Elevated+ Projects], [Projects] )
+
+// Expected number of projects that will ship nothing in the next 18 months
+// (sum of calibrated probabilities = expected count, by linearity).
+Expected Dormancies (18m) = SUM ( fact_risk_score[p_dormant] )
+
+// Sum of blast radii of Elevated+ projects. Overlapping dependents are counted
+// once per at-risk project, so read it as exposure, not unique downloads.
+Downloads at Risk =
+CALCULATE (
+    SUM ( fact_risk_score[downstream_downloads] ),
+    fact_risk_score[tier] IN { "Critical", "Elevated" }
+)
+
+Solo-Maintained Share =
+DIVIDE (
+    CALCULATE ( [Projects], dim_package[flag_solo_maintainer] = TRUE () ),
+    [Projects]
+)
+
+// ---------- Activity over time (uses dim_date) -------------------------------
+Releases YoY % =
+VAR cur = [Releases]
+VAR prev = CALCULATE ( [Releases], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+RETURN DIVIDE ( cur - prev, prev )
+
+Releases Rolling 12M =
+CALCULATE (
+    [Releases],
+    DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -12, MONTH )
+)
+
+Active Projects (12M) =
+CALCULATE (
+    DISTINCTCOUNT ( fact_release[package_key] ),
+    DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -12, MONTH )
+)
+
+// ---------- Dependency graph (bridge_dependency is inactive-by-default) ----
+// Direct dependents of the selected project(s), via the role-playing key.
+Direct Dependents =
+CALCULATE (
+    DISTINCTCOUNT ( bridge_dependency[dependent_key] ),
+    USERELATIONSHIP ( bridge_dependency[dependency_key], dim_package[package_key] ),
+    bridge_dependency[live_on_supported_python] = TRUE ()
+)
+
+EOL-only Dependency Edges =
+CALCULATE (
+    COUNTROWS ( bridge_dependency ),
+    bridge_dependency[live_on_supported_python] = FALSE ()
+)
+
+// ---------- Explainability -------------------------------------------------
+Mean |SHAP| = AVERAGEX ( fact_shap_driver, ABS ( fact_shap_driver[shap_value] ) )
+
+Top Risk Driver =
+VAR t =
+    TOPN ( 1, SUMMARIZE ( fact_shap_driver, dim_feature[feature_label],
+                          "v", SUM ( fact_shap_driver[shap_value] ) ), [v], DESC )
+RETURN MAXX ( t, dim_feature[feature_label] )
+
+// ---------- Model quality --------------------------------------------------
+Backtest ROC-AUC (LightGBM) =
+CALCULATE (
+    AVERAGE ( model_backtest_metrics[value] ),
+    model_backtest_metrics[metric] = "roc_auc",
+    model_backtest_metrics[model] = "lightgbm_calibrated"
+)
+
+// ---------- Conditional formatting helper ----------------------------------
+Tier Colour =
+SWITCH (
+    SELECTEDVALUE ( fact_risk_score[tier] ),
+    "Critical", "#DC3C3D",
+    "Elevated", "#F18A59",
+    "Watch",    "#FBB315",
+    "#0AAC23"
+)

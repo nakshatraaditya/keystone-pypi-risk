@@ -1,0 +1,8 @@
+segment,n,events,median_years,S(5y),S(10y)
+overall,7890,1945,16.71,0.845,0.677
+team:Solo maintainer,4216,1200,13.57,0.789,0.597
+team:Team or organisation,3674,745,,0.907,0.758
+build:Compiled extension,1346,138,,0.918,0.852
+build:Pure Python,6544,1807,14.79,0.832,0.648
+depended_on:<10 dependents,7166,1825,15.49,0.833,0.657
+depended_on:≥10 dependents,724,120,,0.955,0.836

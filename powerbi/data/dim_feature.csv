@@ -1,0 +1,29 @@
+feature,feature_label
+age_days,project age
+n_releases,total releases
+n_stable_releases,stable releases
+rel_last_90d,releases in last 90 days
+rel_last_180d,releases in last 6 months
+rel_last_365d,releases in last 12 months
+rel_365_730d,releases 12-24 months ago
+days_since_last,days since last release
+days_since_last_stable,days since last stable release
+median_gap_recent,typical gap between releases
+mean_gap_recent,average gap between releases
+cv_gap_recent,irregularity of release rhythm
+max_gap_ever,longest silence ever
+overdue_ratio,how overdue the next release is
+trend_ratio,release-rate trend (12m vs prior 12m)
+share_releases_last_year,share of all releases in last year
+current_major,major version
+is_zero_major,still on 0.x
+is_calver,calendar versioning
+n_major_bumps,number of major versions
+days_since_major_bump,time since last major version
+days_since_minor_bump,time since last minor version
+prerelease_share_2y,share of pre-releases (2y)
+platform_wheels_latest,binary wheels in latest release
+ever_compiled,has compiled code
+files_latest,files in latest release
+log_bytes_latest,size of latest release
+size_growth_2y,size growth over 2 years
